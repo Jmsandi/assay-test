@@ -33,7 +33,6 @@ export function App() {
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Restore active session when returning from Assay Capture UI redirect
   useEffect(() => {
     const saved = loadSavedSession();
     if (saved) {
@@ -125,62 +124,47 @@ export function App() {
   const activeIdx = STEPS.findIndex((s) => s.id === screen);
 
   return (
-    <div className="min-h-dvh bg-fintech-mesh text-slate-50 flex flex-col">
-      <header className="sticky top-0 z-30 bg-[#070B14]/80 backdrop-blur-xl border-b border-white/[0.06] safe-top">
+    <div className="min-h-dvh bg-[#f1f1f1] text-[#0d0d0f] flex flex-col">
+      <header className="sticky top-0 z-30 bg-[#f1f1f1]/85 backdrop-blur-xl border-b border-[rgba(15,15,20,0.07)] safe-top">
         <div className="max-w-md mx-auto px-4 pb-3 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="relative">
-                <img
-                  src="/icons/icon-192.svg"
-                  alt="LeonePay"
-                  className="w-9 h-9 rounded-xl shadow-md shadow-emerald-500/10"
-                />
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#070B14]" />
+              <div className="w-9 h-9 rounded-[12px] assay-raised flex items-center justify-center bg-[#0d0d0f] text-white font-bold text-sm">
+                L
               </div>
               <div>
-                <div className="text-sm font-bold tracking-tight text-white leading-none">
+                <div className="text-sm font-semibold tracking-tight text-[#0d0d0f] leading-none">
                   LeonePay
                 </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
+                <div className="text-[11px] text-[#8b8b92] mt-0.5">
                   Digital Wallet · Sierra Leone
                 </div>
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[11px] font-medium text-emerald-300">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full assay-raised text-[11px] font-medium text-[#2b2b30]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#16a34a]" />
               Assay KYC
             </span>
           </div>
 
-          {/* Step progress bar */}
-          <div className="grid grid-cols-4 gap-1.5">
+          {/* Assay-style step bar */}
+          <div className="grid grid-cols-4 gap-1.5 p-1 rounded-[14px] assay-sunken">
             {STEPS.map((step, idx) => {
               const done = idx < activeIdx;
               const current = idx === activeIdx;
               return (
-                <div key={step.id} className="space-y-1">
-                  <div
-                    className={`h-1 rounded-full transition-all duration-300 ${
-                      done
-                        ? 'bg-emerald-400'
-                        : current
-                          ? 'bg-gradient-to-r from-emerald-400 to-sky-400'
-                          : 'bg-white/[0.08]'
-                    }`}
-                  />
-                  <div
-                    className={`text-[10px] font-medium text-center transition ${
-                      current
-                        ? 'text-white'
-                        : done
-                          ? 'text-emerald-400/90'
-                          : 'text-slate-500'
-                    }`}
-                  >
-                    {step.label}
-                  </div>
+                <div
+                  key={step.id}
+                  className={`py-1.5 rounded-[10px] text-[11px] font-medium text-center transition-all ${
+                    current
+                      ? 'bg-gradient-to-b from-[#2c2c30] to-[#121214] text-white shadow-sm'
+                      : done
+                        ? 'bg-white text-[#16a34a] shadow-xs'
+                        : 'text-[#8b8b92]'
+                  }`}
+                >
+                  {step.label}
                 </div>
               );
             })}

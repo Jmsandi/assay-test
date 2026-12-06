@@ -31,16 +31,18 @@ export function InstallBanner() {
   };
 
   return (
-    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-sky-500/10 border border-sky-500/30 px-3.5 py-2.5 text-xs text-sky-200">
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-[14px] assay-raised px-3.5 py-2.5 text-xs text-[#2b2b30]">
       <div className="flex items-center gap-2 min-w-0">
-        <Download className="w-4 h-4 text-sky-400 shrink-0" />
-        <span className="truncate">Install LeonePay on your home screen</span>
+        <Download className="w-4 h-4 text-[#1f5cff] shrink-0" />
+        <span className="truncate font-medium">
+          Install LeonePay on your home screen
+        </span>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onClick={handleInstall}
-          className="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold hover:bg-sky-400"
+          className="px-2.5 py-1 rounded-lg assay-btn-primary text-xs font-medium"
         >
           Install
         </button>
@@ -48,7 +50,7 @@ export function InstallBanner() {
           type="button"
           onClick={() => setDismissed(true)}
           aria-label="Dismiss install banner"
-          className="p-1 text-slate-400 hover:text-white"
+          className="p-1 text-[#8b8b92] hover:text-[#0d0d0f]"
         >
           <X className="w-3.5 h-3.5" />
         </button>

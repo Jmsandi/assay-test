@@ -46,37 +46,37 @@ export function ResultScreen({
   const riskPercent = Math.min(100, Math.max(0, session.risk_score));
   const riskBarColor =
     riskPercent < 30
-      ? 'bg-emerald-400'
+      ? 'bg-[#16a34a]'
       : riskPercent < 65
-        ? 'bg-amber-400'
-        : 'bg-rose-400';
+        ? 'bg-[#f39a3d]'
+        : 'bg-[#ef4444]';
 
   const renderBadge = () => {
     if (!isTerminal) {
       return (
-        <div className="relative w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
-          <Clock className="w-7 h-7 animate-pulse" />
+        <div className="w-12 h-12 rounded-[14px] bg-[#cfe0ff] text-[#1f5cff] flex items-center justify-center">
+          <Clock className="w-6 h-6 animate-pulse" />
         </div>
       );
     }
     switch (session.decision) {
       case 'approve':
         return (
-          <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/15">
-            <CheckCircle2 className="w-7 h-7" />
+          <div className="w-12 h-12 rounded-[14px] bg-[#9fdcae]/50 text-[#16a34a] flex items-center justify-center">
+            <CheckCircle2 className="w-6 h-6" />
           </div>
         );
       case 'retake':
       case 'review':
         return (
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            <AlertTriangle className="w-7 h-7" />
+          <div className="w-12 h-12 rounded-[14px] bg-[#fde4c8] text-[#d97706] flex items-center justify-center">
+            <AlertTriangle className="w-6 h-6" />
           </div>
         );
       default:
         return (
-          <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
-            <XCircle className="w-7 h-7" />
+          <div className="w-12 h-12 rounded-[14px] bg-[#ef4444]/15 text-[#ef4444] flex items-center justify-center">
+            <XCircle className="w-6 h-6" />
           </div>
         );
     }
@@ -103,15 +103,15 @@ export function ResultScreen({
           : 'This verification attempt could not be approved.';
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-3xl bg-white/[0.03] backdrop-blur-md border border-white/[0.08] p-5 sm:p-6 space-y-5 shadow-2xl">
+    <div className="space-y-4">
+      <div className="assay-card p-5 space-y-5">
         <div className="flex items-start justify-between gap-4">
           {renderBadge()}
           <button
             type="button"
             onClick={onRefresh}
             disabled={polling}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-slate-300 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 assay-btn-plain text-xs font-medium"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${polling ? 'animate-spin' : ''}`} />
             Refresh
@@ -119,26 +119,26 @@ export function ResultScreen({
         </div>
 
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-[#0d0d0f]">
             {headline}
           </h2>
-          <p className="text-sm text-slate-400 mt-1 leading-relaxed">
+          <p className="text-xs text-[#8b8b92] mt-1 leading-relaxed">
             {description}
           </p>
         </div>
 
         {/* Risk Score Gauge */}
-        <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-4 space-y-2">
+        <div className="rounded-[14px] assay-sunken p-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-400 flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-slate-500" />
+            <span className="text-[#2b2b30] font-medium flex items-center gap-1.5">
+              <Shield className="w-3.5 h-3.5 text-[#8b8b92]" />
               Assay Risk Score
             </span>
-            <span className="font-semibold tabular-nums text-white">
+            <span className="font-semibold tabular-nums text-[#0d0d0f]">
               {session.risk_score} / 100
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-white overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${riskBarColor}`}
               style={{ width: `${Math.max(4, riskPercent)}%` }}
@@ -147,34 +147,34 @@ export function ResultScreen({
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-xs">
-          <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-3">
-            <div className="text-[11px] text-slate-500">Status</div>
-            <div className="text-slate-100 font-semibold mt-0.5 capitalize truncate">
+          <div className="rounded-[14px] assay-sunken p-3">
+            <div className="text-[11px] text-[#8b8b92]">Status</div>
+            <div className="text-[#0d0d0f] font-semibold mt-0.5 capitalize truncate">
               {session.status}
             </div>
           </div>
-          <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-3">
-            <div className="text-[11px] text-slate-500">Decision</div>
-            <div className="text-slate-100 font-semibold mt-0.5 capitalize truncate">
+          <div className="rounded-[14px] assay-sunken p-3">
+            <div className="text-[11px] text-[#8b8b92]">Decision</div>
+            <div className="text-[#0d0d0f] font-semibold mt-0.5 capitalize truncate">
               {session.decision || 'Pending'}
             </div>
           </div>
-          <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-3">
-            <div className="text-[11px] text-slate-500">Assurance</div>
-            <div className="text-slate-100 font-semibold mt-0.5 truncate">
+          <div className="rounded-[14px] assay-sunken p-3">
+            <div className="text-[11px] text-[#8b8b92]">Assurance</div>
+            <div className="text-[#0d0d0f] font-semibold mt-0.5 truncate">
               {session.assurance || '—'}
             </div>
           </div>
         </div>
 
         {session.reasons.length > 0 && (
-          <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-3.5">
-            <div className="text-[11px] text-slate-400 mb-2">Reason Codes</div>
+          <div className="rounded-[14px] assay-sunken p-3.5">
+            <div className="text-[11px] text-[#8b8b92] mb-2">Reason Codes</div>
             <div className="flex flex-wrap gap-1.5">
               {session.reasons.map((r) => (
                 <span
                   key={r}
-                  className="px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-[11px] font-mono text-slate-200"
+                  className="px-2 py-0.5 rounded-md bg-white text-[11px] font-mono text-[#2b2b30] shadow-xs"
                 >
                   {r}
                 </span>
@@ -186,7 +186,7 @@ export function ResultScreen({
         {error && (
           <div
             role="alert"
-            className="rounded-2xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-200"
+            className="rounded-[14px] bg-[#ef4444]/10 border border-[#ef4444]/25 px-3.5 py-2.5 text-xs text-[#b91c1c]"
           >
             {error}
           </div>
@@ -197,16 +197,16 @@ export function ResultScreen({
         <button
           type="button"
           onClick={onOpenWallet}
-          className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-semibold text-base shadow-lg shadow-emerald-500/25 transition"
+          className="w-full flex items-center justify-center gap-2 py-3.5 assay-btn-primary text-sm font-medium"
         >
           Open LeonePay Wallet
-          <ArrowRight className="w-5 h-5" />
+          <ArrowRight className="w-4 h-4" />
         </button>
       ) : (
         <button
           type="button"
           onClick={onRestart}
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-slate-200 font-medium text-sm transition"
+          className="w-full flex items-center justify-center gap-2 py-3.5 assay-btn-plain text-sm font-medium"
         >
           <RotateCcw className="w-4 h-4" />
           Start New Verification
