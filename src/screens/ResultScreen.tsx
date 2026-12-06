@@ -7,6 +7,7 @@ import {
   RefreshCw,
   ArrowRight,
   RotateCcw,
+  Shield,
 } from 'lucide-react';
 import type { OnboardingUser, Session } from '../api/types';
 
@@ -42,10 +43,18 @@ export function ResultScreen({
     return () => clearInterval(timer);
   }, [isTerminal, onRefresh]);
 
+  const riskPercent = Math.min(100, Math.max(0, session.risk_score));
+  const riskBarColor =
+    riskPercent < 30
+      ? 'bg-emerald-400'
+      : riskPercent < 65
+        ? 'bg-amber-400'
+        : 'bg-rose-400';
+
   const renderBadge = () => {
     if (!isTerminal) {
       return (
-        <div className="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+        <div className="relative w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
           <Clock className="w-7 h-7 animate-pulse" />
         </div>
       );
@@ -53,7 +62,7 @@ export function ResultScreen({
     switch (session.decision) {
       case 'approve':
         return (
-          <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/15">
             <CheckCircle2 className="w-7 h-7" />
           </div>
         );
@@ -74,9 +83,9 @@ export function ResultScreen({
   };
 
   const headline = !isTerminal
-    ? 'Verifying your identity...'
+    ? 'Verifying your identity…'
     : session.decision === 'approve'
-      ? `Welcome, ${user.firstName}!`
+      ? `Approved, ${user.firstName}!`
       : session.decision === 'retake'
         ? 'Photo retake requested'
         : session.decision === 'review'
@@ -86,23 +95,23 @@ export function ResultScreen({
   const description = !isTerminal
     ? 'Assay is analyzing your document, face match, and liveness signals.'
     : session.decision === 'approve'
-      ? 'Your identity is verified. Your LeonePay Tier 1 wallet is ready.'
+      ? 'Your identity check passed. Your LeonePay Tier 1 wallet is ready.'
       : session.decision === 'retake'
         ? 'One or more photos need to be captured again.'
         : session.decision === 'review'
-          ? 'Your session has been routed for review.'
+          ? 'Your session has been routed for manual review.'
           : 'This verification attempt could not be approved.';
 
   return (
     <div className="space-y-5">
-      <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-5">
+      <div className="rounded-3xl bg-white/[0.03] backdrop-blur-md border border-white/[0.08] p-5 sm:p-6 space-y-5 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
           {renderBadge()}
           <button
             type="button"
             onClick={onRefresh}
             disabled={polling}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-slate-300 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${polling ? 'animate-spin' : ''}`} />
             Refresh
@@ -110,45 +119,62 @@ export function ResultScreen({
         </div>
 
         <div>
-          <h2 className="text-xl font-bold text-white">{headline}</h2>
-          <p className="text-sm text-slate-400 mt-1">{description}</p>
+          <h2 className="text-xl font-bold tracking-tight text-white">
+            {headline}
+          </h2>
+          <p className="text-sm text-slate-400 mt-1 leading-relaxed">
+            {description}
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 text-xs">
-          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3">
-            <div className="text-slate-500">Status</div>
-            <div className="text-slate-100 font-semibold mt-0.5 capitalize">
+        {/* Risk Score Gauge */}
+        <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-4 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-slate-400 flex items-center gap-1.5">
+              <Shield className="w-3.5 h-3.5 text-slate-500" />
+              Assay Risk Score
+            </span>
+            <span className="font-semibold tabular-nums text-white">
+              {session.risk_score} / 100
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${riskBarColor}`}
+              style={{ width: `${Math.max(4, riskPercent)}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-xs">
+          <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-3">
+            <div className="text-[11px] text-slate-500">Status</div>
+            <div className="text-slate-100 font-semibold mt-0.5 capitalize truncate">
               {session.status}
             </div>
           </div>
-          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3">
-            <div className="text-slate-500">Decision</div>
-            <div className="text-slate-100 font-semibold mt-0.5 capitalize">
+          <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-3">
+            <div className="text-[11px] text-slate-500">Decision</div>
+            <div className="text-slate-100 font-semibold mt-0.5 capitalize truncate">
               {session.decision || 'Pending'}
             </div>
           </div>
-          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3">
-            <div className="text-slate-500">Risk Score</div>
-            <div className="text-slate-100 font-semibold mt-0.5">
-              {session.risk_score} / 100
-            </div>
-          </div>
-          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3">
-            <div className="text-slate-500">Assurance</div>
-            <div className="text-slate-100 font-semibold mt-0.5">
+          <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-3">
+            <div className="text-[11px] text-slate-500">Assurance</div>
+            <div className="text-slate-100 font-semibold mt-0.5 truncate">
               {session.assurance || '—'}
             </div>
           </div>
         </div>
 
         {session.reasons.length > 0 && (
-          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5">
-            <div className="text-xs text-slate-400 mb-2">Reason Codes</div>
+          <div className="rounded-2xl bg-[#070B14]/75 border border-white/[0.06] p-3.5">
+            <div className="text-[11px] text-slate-400 mb-2">Reason Codes</div>
             <div className="flex flex-wrap gap-1.5">
               {session.reasons.map((r) => (
                 <span
                   key={r}
-                  className="px-2 py-0.5 rounded-lg bg-slate-800 text-[11px] font-mono text-slate-200"
+                  className="px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-[11px] font-mono text-slate-200"
                 >
                   {r}
                 </span>
@@ -171,7 +197,7 @@ export function ResultScreen({
         <button
           type="button"
           onClick={onOpenWallet}
-          className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-base transition"
+          className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-semibold text-base shadow-lg shadow-emerald-500/25 transition"
         >
           Open LeonePay Wallet
           <ArrowRight className="w-5 h-5" />
@@ -180,7 +206,7 @@ export function ResultScreen({
         <button
           type="button"
           onClick={onRestart}
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm transition"
+          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-slate-200 font-medium text-sm transition"
         >
           <RotateCcw className="w-4 h-4" />
           Start New Verification
