@@ -11,21 +11,20 @@ export interface VercelResponse extends ServerResponse {
   send(body: unknown): void;
 }
 
-export function resolveAssayConfig(req: VercelRequest) {
-  const headerBaseUrl = req.headers['x-assay-base-url'];
-  const headerApiKey = req.headers['x-assay-api-key'];
+const DEFAULT_ASSAY_BASE_URL = 'https://assay.geneline-x.net';
 
+export function resolveAssayConfig() {
   const baseUrl = (
-    (Array.isArray(headerBaseUrl) ? headerBaseUrl[0] : headerBaseUrl) ||
     process.env.ASSAY_API_BASE_URL ||
-    ''
+    process.env.API_BASE_URL ||
+    DEFAULT_ASSAY_BASE_URL
   )
     .trim()
     .replace(/\/+$/, '');
 
   const apiKey = (
-    (Array.isArray(headerApiKey) ? headerApiKey[0] : headerApiKey) ||
     process.env.ASSAY_API_KEY ||
+    process.env.API_KEY ||
     ''
   ).trim();
 
@@ -48,13 +47,13 @@ export async function forwardToAssay(
   res: VercelResponse,
   upstreamPath: string
 ) {
-  const { baseUrl, apiKey } = resolveAssayConfig(req);
+  const { baseUrl, apiKey } = resolveAssayConfig();
 
-  if (!baseUrl || !apiKey) {
-    res.status(400).json({
-      title: 'Assay API not configured',
+  if (!apiKey) {
+    res.status(500).json({
+      title: 'Assay API key not configured on Vercel',
       detail:
-        'Provide your Assay API Base URL and Partner API Key in the app settings (gear icon) or via Vercel environment variables (ASSAY_API_BASE_URL, ASSAY_API_KEY).',
+        'Set ASSAY_API_KEY (or API_KEY) in your Vercel project Environment Variables and redeploy.',
     });
     return;
   }
@@ -67,9 +66,9 @@ export async function forwardToAssay(
     }
     targetUrl = parsed.toString();
   } catch {
-    res.status(400).json({
+    res.status(500).json({
       title: 'Invalid Assay API Base URL',
-      detail: 'Please check that your Assay API Base URL is a valid https:// URL.',
+      detail: 'Check ASSAY_API_BASE_URL in your Vercel Environment Variables.',
     });
     return;
   }
@@ -92,7 +91,11 @@ export async function forwardToAssay(
   const method = (req.method || 'GET').toUpperCase();
   let body: BodyInit | undefined;
   if (method !== 'GET' && method !== 'HEAD') {
-    if (req.body !== undefined && typeof req.body !== 'string' && !Buffer.isBuffer(req.body)) {
+    if (
+      req.body !== undefined &&
+      typeof req.body !== 'string' &&
+      !Buffer.isBuffer(req.body)
+    ) {
       body = JSON.stringify(req.body);
       if (!headers['Content-Type']) {
         headers['Content-Type'] = 'application/json';
@@ -117,7 +120,8 @@ export async function forwardToAssay(
     });
 
     const text = await upstream.text();
-    const respContentType = upstream.headers.get('content-type') || 'application/json';
+    const respContentType =
+      upstream.headers.get('content-type') || 'application/json';
     res.setHeader('Content-Type', respContentType);
 
     const requestId = upstream.headers.get('x-request-id');

@@ -1,24 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Settings } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import {
   buildCustomerReference,
   createVerificationSession,
   getVerificationSession,
-  loadApiConfig,
   loadSavedSession,
   saveActiveSession,
-  saveApiConfig,
-  submitVerificationSession,
-  uploadSessionDocuments,
-  uploadSessionSelfie,
 } from './api/assayClient';
-import type {
-  AssayApiConfig,
-  CreatedSession,
-  OnboardingUser,
-  Session,
-} from './api/types';
-import { ApiConfigSheet } from './components/ApiConfigSheet';
+import type { CreatedSession, OnboardingUser, Session } from './api/types';
 import { InstallBanner } from './components/InstallBanner';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { VerifyScreen } from './screens/VerifyScreen';
@@ -28,9 +17,6 @@ import { WalletScreen } from './screens/WalletScreen';
 type Screen = 'welcome' | 'verify' | 'result' | 'wallet';
 
 export function App() {
-  const [config, setConfig] = useState<AssayApiConfig>(() => loadApiConfig());
-  const [settingsOpen, setSettingsOpen] = useState(false);
-
   const [screen, setScreen] = useState<Screen>('welcome');
   const [user, setUser] = useState<OnboardingUser | null>(null);
   const [created, setCreated] = useState<CreatedSession | null>(null);
@@ -40,7 +26,7 @@ export function App() {
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Restore active session if user returns from Assay Hosted Capture redirect
+  // Restore active session when returning from Assay Capture UI redirect
   useEffect(() => {
     const saved = loadSavedSession();
     if (saved) {
@@ -54,12 +40,6 @@ export function App() {
     }
   }, []);
 
-  const handleSaveConfig = (next: AssayApiConfig) => {
-    setConfig(next);
-    saveApiConfig(next);
-    setError(null);
-  };
-
   const handleStart = async (firstName: string, surname: string) => {
     setLoading(true);
     setError(null);
@@ -70,38 +50,37 @@ export function App() {
     };
 
     try {
-      const res = await createVerificationSession(
-        config,
-        nextUser.customerReference
-      );
+      const res = await createVerificationSession(nextUser.customerReference);
       setUser(nextUser);
       setCreated(res);
       setSession(res.session);
       saveActiveSession(nextUser, res);
-      setScreen('verify');
+
+      // Immediately open Assay Capture UI on mobile/desktop if capture_url is present
+      if (res.capture_url && window.Assay?.open) {
+        setScreen('verify');
+        try {
+          window.Assay.open({
+            captureUrl: res.capture_url,
+            mode: 'auto',
+            onEvent(event) {
+              if (event.type === 'completed') {
+                setScreen('result');
+                getVerificationSession(res.session.id)
+                  .then((latest) => setSession(latest))
+                  .catch(() => {});
+              }
+            },
+          });
+        } catch {
+          // Stay on VerifyScreen so user can tap the button manually
+        }
+      } else {
+        setScreen('verify');
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to start verification.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSubmitInApp = async (front: Blob, back: Blob, selfie: Blob) => {
-    if (!created) return;
-    setLoading(true);
-    setError(null);
-    try {
-      await uploadSessionDocuments(config, created.session.id, front, back);
-      await uploadSessionSelfie(config, created.session.id, selfie);
-      await submitVerificationSession(config, created.session.id);
-      const latest = await getVerificationSession(config, created.session.id);
-      setSession(latest);
-      setScreen('result');
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to submit verification.'
       );
     } finally {
       setLoading(false);
@@ -113,21 +92,24 @@ export function App() {
     setPolling(true);
     setError(null);
     try {
-      const latest = await getVerificationSession(config, created.session.id);
+      const latest = await getVerificationSession(created.session.id);
       setSession(latest);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to fetch status.');
     } finally {
       setPolling(false);
     }
-  }, [config, created]);
+  }, [created]);
 
   const handleRestart = () => {
     setUser(null);
     setCreated(null);
     setSession(null);
     setError(null);
-    saveActiveSession({ firstName: '', surname: '', customerReference: '' }, null);
+    saveActiveSession(
+      { firstName: '', surname: '', customerReference: '' },
+      null
+    );
     if (window.location.search) {
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -149,19 +131,15 @@ export function App() {
                 LeonePay
               </div>
               <div className="text-[10px] text-slate-400 mt-0.5">
-                {config.mode === 'demo' ? 'Demo Mode' : 'Live Assay API'}
+                Instant KYC Onboarding
               </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-300"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            API Setup
-          </button>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-medium text-emerald-300">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Assay Verified
+          </span>
         </div>
       </header>
 
@@ -180,11 +158,8 @@ export function App() {
           <VerifyScreen
             user={user}
             created={created}
-            submitting={loading}
-            error={error}
             onBack={() => setScreen('welcome')}
-            onSubmitInApp={handleSubmitInApp}
-            onCheckStatus={() => {
+            onCompleted={() => {
               setScreen('result');
               handleRefreshStatus();
             }}
@@ -211,13 +186,6 @@ export function App() {
           />
         )}
       </main>
-
-      <ApiConfigSheet
-        open={settingsOpen}
-        config={config}
-        onClose={() => setSettingsOpen(false)}
-        onSave={handleSaveConfig}
-      />
     </div>
   );
 }

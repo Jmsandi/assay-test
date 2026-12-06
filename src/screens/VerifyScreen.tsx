@@ -1,51 +1,68 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
-  ExternalLink,
-  Camera,
-  CheckCircle2,
   ArrowLeft,
-  Loader2,
+  ExternalLink,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import type { CreatedSession, OnboardingUser } from '../api/types';
-import { CameraCapture } from '../components/CameraCapture';
+import type { AssayCaptureEventType } from '../vite-env';
 
 interface VerifyScreenProps {
   user: OnboardingUser;
   created: CreatedSession;
-  submitting: boolean;
-  error: string | null;
   onBack: () => void;
-  onSubmitInApp: (front: Blob, back: Blob, selfie: Blob) => Promise<void>;
-  onCheckStatus: () => void;
+  onCompleted: () => void;
 }
-
-type CaptureStep = 'choose' | 'front' | 'back' | 'selfie' | 'review';
 
 export function VerifyScreen({
   user,
   created,
-  submitting,
-  error,
   onBack,
-  onSubmitInApp,
-  onCheckStatus,
+  onCompleted,
 }: VerifyScreenProps) {
-  const hasHostedUrl = Boolean(created.capture_url);
-  const [step, setStep] = useState<CaptureStep>(hasHostedUrl ? 'choose' : 'front');
+  const [captureEvent, setCaptureEvent] =
+    useState<AssayCaptureEventType | null>(null);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+  const handleRef = useRef<{ close(): void } | null>(null);
 
-  const [front, setFront] = useState<{ blob: Blob; url: string } | null>(null);
-  const [back, setBack] = useState<{ blob: Blob; url: string } | null>(null);
-  const [selfie, setSelfie] = useState<{ blob: Blob; url: string } | null>(null);
+  const launchAssayCapture = () => {
+    if (!created.capture_url) {
+      setLaunchError(
+        'Assay did not return a capture_url for this session. Check that hosted capture is enabled for your partner account.'
+      );
+      return;
+    }
 
-  const handleHostedOpen = () => {
-    if (!created.capture_url) return;
-    window.open(created.capture_url, '_blank', 'noopener,noreferrer');
-    onCheckStatus();
-  };
+    setLaunchError(null);
+    setCaptureEvent(null);
 
-  const handleFinalSubmit = async () => {
-    if (!front || !back || !selfie) return;
-    await onSubmitInApp(front.blob, back.blob, selfie.blob);
+    if (window.Assay?.open) {
+      try {
+        handleRef.current = window.Assay.open({
+          captureUrl: created.capture_url,
+          mode: 'auto',
+          onEvent(event) {
+            setCaptureEvent(event.type);
+            if (event.type === 'completed') {
+              onCompleted();
+            }
+          },
+        });
+        return;
+      } catch (err) {
+        setLaunchError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to open Assay Capture UI.'
+        );
+        return;
+      }
+    }
+
+    // Fallback if assay.js script was not loaded
+    window.location.assign(created.capture_url);
   };
 
   return (
@@ -53,7 +70,10 @@ export function VerifyScreen({
       <div className="flex items-center justify-between">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            handleRef.current?.close();
+            onBack();
+          }}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -66,7 +86,7 @@ export function VerifyScreen({
 
       <div className="rounded-2xl bg-slate-900/70 border border-slate-800 px-4 py-3 flex items-center justify-between">
         <div>
-          <div className="text-xs text-slate-400">Verifying applicant</div>
+          <div className="text-xs text-slate-400">Applicant</div>
           <div className="text-sm font-semibold text-white">
             {user.firstName} {user.surname}
           </div>
@@ -76,185 +96,58 @@ export function VerifyScreen({
         </span>
       </div>
 
-      {step === 'choose' && hasHostedUrl && (
-        <div className="space-y-3">
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-4">
-            <div>
-              <h2 className="text-lg font-semibold text-white">
-                Complete Identity Check
-              </h2>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Assay returned a hosted capture link for this session. Launch it
-                below or test with the built-in camera flow.
-              </p>
-            </div>
+      <div className="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-5">
+        <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <ShieldCheck className="w-6 h-6" />
+        </div>
 
-            <button
-              type="button"
-              onClick={handleHostedOpen}
-              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition"
-            >
-              Launch Assay Hosted Capture
-              <ExternalLink className="w-4 h-4" />
-            </button>
+        <div className="space-y-1.5">
+          <h2 className="text-xl font-bold text-white">
+            Verify with Assay Capture
+          </h2>
+          <p className="text-sm text-slate-400 leading-relaxed">
+            Tap below to open the secure Assay Capture UI to scan your National
+            ID and complete your live selfie check.
+          </p>
+        </div>
 
-            <button
-              type="button"
-              onClick={() => setStep('front')}
-              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm transition"
-            >
-              <Camera className="w-4 h-4" />
-              Use In-App Camera Capture
-            </button>
+        {captureEvent && captureEvent !== 'completed' && (
+          <div className="flex items-start gap-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-3 text-xs text-amber-200">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Capture window reported <strong>{captureEvent}</strong>. You can
+              reopen the Assay Capture UI or check your session status below.
+            </span>
           </div>
+        )}
 
-          <button
-            type="button"
-            onClick={onCheckStatus}
-            className="w-full py-3 rounded-2xl border border-slate-800 text-xs font-medium text-slate-300 hover:text-white"
+        {launchError && (
+          <div
+            role="alert"
+            className="rounded-2xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-3 text-xs text-rose-200"
           >
-            Already completed capture? Check Session Status
-          </button>
-        </div>
-      )}
-
-      {step !== 'choose' && (
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            {(['front', 'back', 'selfie', 'review'] as const).map((s, idx) => {
-              const stepOrder = ['front', 'back', 'selfie', 'review'];
-              const activeIdx = stepOrder.indexOf(step);
-              const done = idx < activeIdx;
-              const current = idx === activeIdx;
-              return (
-                <div
-                  key={s}
-                  className={`h-1.5 flex-1 rounded-full transition ${
-                    done
-                      ? 'bg-emerald-500'
-                      : current
-                        ? 'bg-sky-400'
-                        : 'bg-slate-800'
-                  }`}
-                />
-              );
-            })}
+            {launchError}
           </div>
+        )}
 
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-5">
-            {step === 'front' && (
-              <CameraCapture
-                title="1. National ID — Front"
-                subtitle="Place the front of your ID inside the frame in good lighting."
-                facingMode="environment"
-                onCapture={(blob, url) => {
-                  setFront({ blob, url });
-                  setStep('back');
-                }}
-              />
-            )}
+        <button
+          type="button"
+          onClick={launchAssayCapture}
+          className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-semibold text-base shadow-lg shadow-emerald-500/20 transition"
+        >
+          Open Assay Capture UI
+          <ExternalLink className="w-5 h-5" />
+        </button>
 
-            {step === 'back' && (
-              <CameraCapture
-                title="2. National ID — Back"
-                subtitle="Flip your ID over and capture the back clearly."
-                facingMode="environment"
-                onCapture={(blob, url) => {
-                  setBack({ blob, url });
-                  setStep('selfie');
-                }}
-              />
-            )}
-
-            {step === 'selfie' && (
-              <CameraCapture
-                title="3. Live Selfie"
-                subtitle="Look straight at the camera with your face centered."
-                facingMode="user"
-                aspectClass="aspect-[4/5]"
-                onCapture={(blob, url) => {
-                  setSelfie({ blob, url });
-                  setStep('review');
-                }}
-              />
-            )}
-
-            {step === 'review' && (
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-lg font-semibold text-white">
-                    Ready to submit
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    By submitting, you consent to Assay processing your ID and
-                    selfie for identity verification.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { label: 'ID Front', url: front?.url },
-                    { label: 'ID Back', url: back?.url },
-                    { label: 'Selfie', url: selfie?.url },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className="rounded-xl overflow-hidden bg-slate-950 border border-slate-800"
-                    >
-                      {item.url && (
-                        <img
-                          src={item.url}
-                          alt={item.label}
-                          className="w-full aspect-square object-cover"
-                        />
-                      )}
-                      <div className="px-2 py-1 text-[10px] text-slate-300 flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                        {item.label}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="rounded-2xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-200"
-                  >
-                    {error}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => setStep('front')}
-                    className="py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm transition"
-                  >
-                    Redo Photos
-                  </button>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={handleFinalSubmit}
-                    className="flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-semibold text-sm transition"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Submitting...
-                      </>
-                    ) : (
-                      'Submit & Verify'
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={onCompleted}
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs transition"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          Already finished? Check Verification Status
+        </button>
+      </div>
     </div>
   );
 }

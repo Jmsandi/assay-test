@@ -52,12 +52,6 @@ export interface OnboardingUser {
   customerReference: string;
 }
 
-export interface AssayApiConfig {
-  mode: 'demo' | 'live';
-  baseUrl: string;
-  apiKey: string;
-}
-
 export interface ApiErrorPayload {
   title?: string;
   detail?: string;
